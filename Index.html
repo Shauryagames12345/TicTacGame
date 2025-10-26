@@ -1,1 +1,247 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Working Tic Tac Toe Game</title>
+    
+    <style>
+        /* --- CSS STYLES for Responsiveness and Appearance --- */
+        :root {
+            --board-size-desktop: 400px;
+            --board-size-mobile: 90vw;
+            --player-x-color: #3498db; /* Blue */
+            --player-o-color: #e74c3c; /* Red */
+            --winning-color: #2ecc71; /* Green */
+            --bg-color: #ecf0f1; /* Light Gray */
+            --text-color: #2c3e50; /* Dark Blue */
+        }
+
+        /* Base styles */
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            text-align: center;
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 500px;
+        }
+
+        h1 {
+            margin-top: 0;
+            font-size: 2.5em;
+            margin-bottom: 15px;
+        }
+
+        #status-message {
+            font-size: 1.5em;
+            margin-bottom: 25px;
+            font-weight: bold;
+            min-height: 1.8em; /* Prevents layout shift */
+        }
+
+        /* Gameboard Grid */
+        .gameboard {
+            display: grid;
+            /* Ensures the board is a perfect square and scales with the viewport */
+            width: min(var(--board-size-desktop), var(--board-size-mobile)); 
+            height: min(var(--board-size-desktop), var(--board-size-mobile));
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            margin: 0 auto 30px;
+            border: 3px solid var(--text-color);
+            border-radius: 5px;
+        }
+
+        .cell {
+            border: 1px solid var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            /* Responsive font size */
+            font-size: min(15vw, 6rem); 
+            cursor: pointer;
+            user-select: none;
+            transition: background-color 0.1s ease-in-out;
+        }
+
+        /* Clean up borders */
+        .cell:nth-child(3n) { border-right: none; }
+        .cell:nth-child(3n + 1) { border-left: none; }
+        .cell:nth-child(-n + 3) { border-top: none; }
+        .cell:nth-child(n + 7) { border-bottom: none; }
+
+        .cell:hover:not(.x):not(.o) {
+            background-color: rgba(0, 0, 0, 0.05);
+        }
+
+        /* Player Colors */
+        .x { color: var(--player-x-color); }
+        .o { color: var(--player-o-color); }
+
+        /* Winning Cell Highlight */
+        .winning-cell {
+            background-color: var(--winning-color) !important;
+            color: #fff;
+        }
+
+        /* Reset Button */
+        #reset-button {
+            padding: 10px 20px;
+            font-size: 1.2em;
+            background-color: var(--player-x-color);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        #reset-button:hover {
+            background-color: #2980b9;
+        }
+
+        /* Mobile Adjustments */
+        @media (max-width: 600px) {
+            .cell { font-size: 15vw; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Tic Tac Toe</h1>
+        <div id="status-message"></div> <div id="gameboard" class="gameboard">
+            <div class="cell" data-index="0"></div>
+            <div class="cell" data-index="1"></div>
+            <div class="cell" data-index="2"></div>
+            <div class="cell" data-index="3"></div>
+            <div class="cell" data-index="4"></div>
+            <div class="cell" data-index="5"></div>
+            <div class="cell" data-index="6"></div>
+            <div class="cell" data-index="7"></div>
+            <div class="cell" data-index="8"></div>
+        </div>
+
+        <button id="reset-button">Reset Game</button>
+    </div>
+
+    <script>
+        /* --- JAVASCRIPT LOGIC --- */
+        document.addEventListener('DOMContentLoaded', () => {
+            const cells = document.querySelectorAll('.cell');
+            const statusMessage = document.getElementById('status-message');
+            const resetButton = document.getElementById('reset-button');
+
+            let board = ["", "", "", "", "", "", "", "", ""];
+            let currentPlayer = "X";
+            let isGameActive = true;
+
+            const WINNING_CONDITIONS = [
+                [0, 1, 2], [3, 4, 5], [6, 7, 8], // Rows
+                [0, 3, 6], [1, 4, 7], [2, 5, 8], // Columns
+                [0, 4, 8], [2, 4, 6]             // Diagonals
+            ];
+
+            const changePlayer = () => {
+                currentPlayer = currentPlayer === "X" ? "O" : "X";
+                statusMessage.innerHTML = `Player <span class="${currentPlayer.toLowerCase()}">${currentPlayer}</span>'s turn`;
+            }
+
+            const handleResultValidation = () => {
+                let roundWon = false;
+                let winningCombo = [];
+
+                // 1. Check for a Win
+                for (let i = 0; i < WINNING_CONDITIONS.length; i++) {
+                    const winCondition = WINNING_CONDITIONS[i];
+                    const a = board[winCondition[0]];
+                    const b = board[winCondition[1]];
+                    const c = board[winCondition[2]];
+
+                    if (a === '' || b === '' || c === '') { continue; }
+                    if (a === b && b === c) {
+                        roundWon = true;
+                        winningCombo = winCondition;
+                        break;
+                    }
+                }
+
+                if (roundWon) {
+                    isGameActive = false;
+                    statusMessage.innerHTML = `Player <span class="${currentPlayer.toLowerCase()}">${currentPlayer}</span> has won! 🎉`;
+                    // Highlight the winning cells
+                    winningCombo.forEach(index => {
+                        cells[index].classList.add('winning-cell');
+                    });
+                    return;
+                }
+
+                // 2. Check for a Tie
+                if (!board.includes("")) {
+                    isGameActive = false;
+                    statusMessage.textContent = "It's a Tie! 🤝";
+                    return;
+                }
+                
+                // 3. Continue Game (Switch Player)
+                changePlayer();
+            }
+
+            const handleCellClick = (event) => {
+                const clickedCell = event.target;
+                const clickedCellIndex = parseInt(clickedCell.getAttribute('data-index'));
+
+                // Stop if the cell is already played or the game is over
+                if (board[clickedCellIndex] !== "" || !isGameActive) {
+                    return; 
+                }
+
+                // 1. Update internal board
+                board[clickedCellIndex] = currentPlayer;
+                
+                // 2. Update visual cell
+                clickedCell.textContent = currentPlayer;
+                clickedCell.classList.add(currentPlayer.toLowerCase());
+
+                // 3. Check for win/tie and switch player
+                handleResultValidation();
+            }
+
+            const resetGame = () => {
+                board = ["", "", "", "", "", "", "", "", ""];
+                isGameActive = true;
+                currentPlayer = "X";
+                
+                // Reset message and remove all marks/highlights
+                statusMessage.innerHTML = `Player <span class="x">X</span>'s turn`;
+
+                cells.forEach(cell => {
+                    cell.textContent = "";
+                    cell.classList.remove('x', 'o', 'winning-cell');
+                });
+            }
+
+            // Initialization: Attach event listeners
+            cells.forEach(cell => cell.addEventListener('click', handleCellClick));
+            resetButton.addEventListener('click', resetGame);
+            
+            // Set the initial player message when the page loads
+            statusMessage.innerHTML = `Player <span class="x">X</span>'s turn`;
+        });
+    </script>
+</body>
+</html>
